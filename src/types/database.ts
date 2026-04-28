@@ -12,6 +12,14 @@ export interface OtbVsStly {
   as_of_date: string;
 }
 
+export interface SalesPaceYtd {
+  sales_ytd_current_year: number | null;
+  reservations_ytd_current_year: number | null;
+  sales_ytd_prior_year: number | null;
+  reservations_ytd_prior_year: number | null;
+  as_of_date: string;
+}
+
 export interface PropertyPerformanceMonthly {
   property_id: string;
   canonical_name: string | null;

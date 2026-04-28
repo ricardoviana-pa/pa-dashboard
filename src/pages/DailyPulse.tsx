@@ -11,6 +11,7 @@ import {
   fetchActivePropertiesCount,
   fetchDailyCompanySnapshots,
   fetchOtbVsStly,
+  fetchSalesPaceYtd,
   fetchTopPropertiesThisMonth,
   fetchTodaysCheckins,
   queryKeys,
@@ -19,6 +20,7 @@ import { formatDate, formatEuro, euroTooltipFormatter, formatNumber } from "../l
 
 export default function DailyPulse() {
   const otb = useQuery({ queryKey: queryKeys.otbVsStly(), queryFn: fetchOtbVsStly });
+  const pace = useQuery({ queryKey: queryKeys.salesPaceYtd(), queryFn: fetchSalesPaceYtd });
   const snapshots = useQuery({
     queryKey: queryKeys.dailyCompanySnapshots(30),
     queryFn: () => fetchDailyCompanySnapshots(30),
@@ -36,13 +38,14 @@ export default function DailyPulse() {
     queryFn: fetchTodaysCheckins,
   });
 
-  // Pace 7d (sum new_revenue_24h over last 7 daily snapshots)
-  const pace7d = (snapshots.data ?? [])
-    .slice(0, 7)
-    .reduce((acc, r) => acc + (r.new_revenue_24h ?? 0), 0);
-
+  // OTB delta — current revenue book vs same calendar point last year
   const otbDelta = otb.data?.otb_revenue_stly && otb.data.otb_revenue_stly > 0
     ? ((otb.data.otb_revenue_current_year ?? 0) - otb.data.otb_revenue_stly) / otb.data.otb_revenue_stly
+    : 0;
+
+  // Booking-pace YTD delta — sales velocity this year vs same window last year
+  const paceDelta = pace.data?.sales_ytd_prior_year && pace.data.sales_ytd_prior_year > 0
+    ? ((pace.data.sales_ytd_current_year ?? 0) - pace.data.sales_ytd_prior_year) / pace.data.sales_ytd_prior_year
     : 0;
 
   const paceData = [...(snapshots.data ?? [])]
@@ -63,38 +66,36 @@ export default function DailyPulse() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
-          label="OTB Revenue YTD"
+          label="Vendas YTD"
+          value={pace.data?.sales_ytd_current_year}
+          format="currency"
+          loading={pace.isLoading}
+          trend={pace.data ? { value: paceDelta, period: "vs mesmo período" } : undefined}
+          helper={pace.data ? `${pace.data.reservations_ytd_current_year ?? 0} reservas` : undefined}
+          icon={<TrendingUp className="h-4 w-4" />}
+        />
+        <KpiCard
+          label="OTB do ano"
           value={otb.data?.otb_revenue_current_year}
           format="currency"
           loading={otb.isLoading}
-          trend={
-            otb.data
-              ? { value: otbDelta, period: "vs STLY" }
-              : undefined
-          }
+          trend={otb.data ? { value: otbDelta, period: "vs STLY" } : undefined}
+          helper="confirmado p/ ano"
           icon={<Coins className="h-4 w-4" />}
         />
         <KpiCard
-          label="BOB Revenue"
+          label="BOB Futuro"
           value={otb.data?.bob_revenue}
           format="currency"
-          helper="reservas futuras"
+          helper="check-ins futuros"
           loading={otb.isLoading}
           icon={<Calendar className="h-4 w-4" />}
-        />
-        <KpiCard
-          label="Pace 7 dias"
-          value={pace7d}
-          format="currency"
-          helper="novas reservas (7d)"
-          loading={snapshots.isLoading}
-          icon={<TrendingUp className="h-4 w-4" />}
         />
         <KpiCard
           label="Active Properties"
           value={active.data?.count}
           format="number"
-          helper="atualmente em operação"
+          helper="em operação 2026"
           loading={active.isLoading}
           icon={<Home className="h-4 w-4" />}
         />

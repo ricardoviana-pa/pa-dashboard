@@ -5,6 +5,7 @@
 import { supabase } from "./supabase";
 import type {
   OtbVsStly,
+  SalesPaceYtd,
   PropertyPerformanceMonthly,
   ReservationCurrent,
   ReservationMargin,
@@ -19,6 +20,7 @@ import type {
 
 export const queryKeys = {
   otbVsStly: () => ["otb_vs_stly"] as const,
+  salesPaceYtd: () => ["sales_pace_ytd"] as const,
   dailyCompanySnapshots: (limit: number) => ["daily_company_snapshots", limit] as const,
   performanceMonthly: (year: number, month?: number) =>
     ["v_property_performance_monthly", year, month] as const,
@@ -54,6 +56,16 @@ export async function fetchOtbVsStly(): Promise<OtbVsStly | null> {
     .maybeSingle();
   if (error) throw error;
   return data as OtbVsStly | null;
+}
+
+export async function fetchSalesPaceYtd(): Promise<SalesPaceYtd | null> {
+  const { data, error } = await supabase
+    .from("v_sales_pace_ytd")
+    .select("*")
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data as SalesPaceYtd | null;
 }
 
 export async function fetchDailyCompanySnapshots(limit: number): Promise<DailyCompanySnapshot[]> {
